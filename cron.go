@@ -1,0 +1,106 @@
+package main
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+type Schedule struct {
+	Minute  uint64
+	Hour    uint64
+	Dom     uint64
+	Month   uint64
+	Dow     uint64
+	DomStar bool
+	DowStar bool
+}
+
+func ParseSchedule(expr string) (*Schedule, error) {
+	fields := strings.Fields(strings.TrimSpace(expr))
+	if len(fields) != 5 {
+		return nil, fmt.Errorf("expected 5 fields, got %d", len(fields))
+	}
+	s := &Schedule{}
+	var err error
+	if s.Minute, err = parseField(fields[0], 0, 59, nil); err != nil {
+		return nil, fmt.Errorf("minute: %w", err)
+	}
+	if s.Hour, err = parseField(fields[1], 0, 23, nil); err != nil {
+		return nil, fmt.Errorf("hour: %w", err)
+	}
+	if s.Dom, err = parseField(fields[2], 1, 31, nil); err != nil {
+		return nil, fmt.Errorf("day-of-month: %w", err)
+	}
+	if s.Month, err = parseField(fields[3], 1, 12, nil); err != nil {
+		return nil, fmt.Errorf("month: %w", err)
+	}
+	if s.Dow, err = parseField(fields[4], 0, 6, nil); err != nil {
+		return nil, fmt.Errorf("day-of-week: %w", err)
+	}
+	s.DomStar = fields[2] == "*"
+	s.DowStar = fields[4] == "*"
+	return s, nil
+}
+
+func parseField(field string, min, max int, names map[string]int) (uint64, error) {
+	var bits uint64
+	for _, part := range strings.Split(field, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			return 0, fmt.Errorf("empty list item")
+		}
+		step := 1
+		rangePart := part
+		if slash := strings.IndexByte(part, '/'); slash >= 0 {
+			rangePart = part[:slash]
+			n, err := strconv.Atoi(part[slash+1:])
+			if err != nil || n < 1 || n > max-min+1 {
+				return 0, fmt.Errorf("invalid step in %q", part)
+			}
+			step = n
+		}
+		var lo, hi int
+		if rangePart == "*" {
+			lo, hi = min, max
+		} else if dash := strings.IndexByte(rangePart, '-'); dash > 0 {
+			a, err := parseValue(rangePart[:dash], names)
+			if err != nil {
+				return 0, err
+			}
+			b, err := parseValue(rangePart[dash+1:], names)
+			if err != nil {
+				return 0, err
+			}
+			lo, hi = a, b
+		} else {
+			v, err := parseValue(rangePart, names)
+			if err != nil {
+				return 0, err
+			}
+			lo, hi = v, v
+		}
+		if lo < min || hi > max || lo > hi {
+			return 0, fmt.Errorf("value out of range %d-%d in %q", min, max, rangePart)
+		}
+		for v := lo; v <= hi; v += step {
+			bits |= uint64(1) << uint(v)
+		}
+	}
+	if bits == 0 {
+		return 0, fmt.Errorf("no values matched")
+	}
+	return bits, nil
+}
+
+func parseValue(tok string, names map[string]int) (int, error) {
+	if v, err := strconv.Atoi(tok); err == nil {
+		return v, nil
+	}
+	if names != nil {
+		if v, ok := names[strings.ToUpper(tok)]; ok {
+			return v, nil
+		}
+	}
+	return 0, fmt.Errorf("invalid value %q", tok)
+}
