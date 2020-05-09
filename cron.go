@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type Schedule struct {
@@ -56,8 +57,8 @@ func ParseSchedule(expr string) (*Schedule, error) {
 	if s.Dow, err = parseField(fields[4], 0, 6, dowNames); err != nil {
 		return nil, fmt.Errorf("day-of-week: %w", err)
 	}
-	s.DomStar = fields[2] == "*"
-	s.DowStar = fields[4] == "*"
+	s.DomStar = fields[2] == "*" || strings.HasPrefix(fields[2], "*/")
+	s.DowStar = fields[4] == "*" || strings.HasPrefix(fields[4], "*/")
 	return s, nil
 }
 
@@ -121,4 +122,28 @@ func parseValue(tok string, names map[string]int) (int, error) {
 		}
 	}
 	return 0, fmt.Errorf("invalid value %q", tok)
+}
+
+func (s *Schedule) Matches(t time.Time) bool {
+	if s.Minute&(uint64(1)<<uint(t.Minute())) == 0 {
+		return false
+	}
+	if s.Hour&(uint64(1)<<uint(t.Hour())) == 0 {
+		return false
+	}
+	if s.Month&(uint64(1)<<uint(t.Month())) == 0 {
+		return false
+	}
+	domOK := s.Dom&(uint64(1)<<uint(t.Day())) != 0
+	dowOK := s.Dow&(uint64(1)<<uint(t.Weekday())) != 0
+	switch {
+	case s.DomStar && s.DowStar:
+		return true
+	case s.DomStar:
+		return dowOK
+	case s.DowStar:
+		return domOK
+	default:
+		return domOK || dowOK
+	}
 }
