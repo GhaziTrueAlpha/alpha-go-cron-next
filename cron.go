@@ -17,6 +17,10 @@ type Schedule struct {
 	DowStar bool
 }
 
+type Run struct {
+	Time time.Time
+}
+
 var monthNames = map[string]int{"JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6, "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12}
 var dowNames = map[string]int{"SUN": 0, "MON": 1, "TUE": 2, "WED": 3, "THU": 4, "FRI": 5, "SAT": 6}
 
@@ -146,4 +150,17 @@ func (s *Schedule) Matches(t time.Time) bool {
 	default:
 		return domOK || dowOK
 	}
+}
+
+func (s *Schedule) Next(after time.Time, loc *time.Location, count int) []Run {
+	runs := make([]Run, 0, count)
+	t := after.In(loc).Truncate(time.Minute).Add(time.Minute)
+	for len(runs) < count {
+		local := t.In(loc)
+		if s.Matches(local) {
+			runs = append(runs, Run{Time: local})
+		}
+		t = t.Add(time.Minute)
+	}
+	return runs
 }
