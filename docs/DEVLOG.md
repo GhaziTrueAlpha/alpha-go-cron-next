@@ -6,3 +6,6 @@
 ## v0.4.0 — 2020-04-26
 - capture implement vixie day-of-month or day-of-week matching rules implementation notes in DEVLOG
 
+## v0.7.0 — 2021-05-13
+- review add CLI flags for timezone, count, UTC output and reference time implementation notes in DEVLOG
+
