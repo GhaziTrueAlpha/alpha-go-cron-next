@@ -9,3 +9,6 @@
 ## v0.7.0 — 2021-05-13
 - review add CLI flags for timezone, count, UTC output and reference time implementation notes in DEVLOG
 
+## v0.9.0 — 2021-09-30
+- prepare annotate repeated local hours across DST fall-back folds implementation notes in DEVLOG
+
