@@ -55,7 +55,12 @@ func run(args []string) int {
 	runs := sched.Next(start, loc, *count)
 	fmt.Printf("%d upcoming run(s) [%s]\n", len(runs), displayLoc.String())
 	for i, r := range runs {
-		fmt.Printf("%2d. %s\n", i+1, r.Time.In(displayLoc).Format("2006-01-02 15:04:05 MST -07:00"))
+		shown := r.Time.In(displayLoc)
+		note := ""
+		if r.Ambiguous && displayLoc == loc {
+			note = "  (DST fold: local wall time repeats)"
+		}
+		fmt.Printf("%2d. %s%s\n", i+1, shown.Format("2006-01-02 15:04:05 MST -07:00"), note)
 	}
 	return 0
 }

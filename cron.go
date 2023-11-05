@@ -18,7 +18,8 @@ type Schedule struct {
 }
 
 type Run struct {
-	Time time.Time
+	Time      time.Time
+	Ambiguous bool
 }
 
 var monthNames = map[string]int{"JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6, "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12}
@@ -158,9 +159,15 @@ func (s *Schedule) Next(after time.Time, loc *time.Location, count int) []Run {
 	for len(runs) < count {
 		local := t.In(loc)
 		if s.Matches(local) {
-			runs = append(runs, Run{Time: local})
+			runs = append(runs, Run{Time: local, Ambiguous: isAmbiguous(local, loc)})
 		}
 		t = t.Add(time.Minute)
 	}
 	return runs
+}
+
+func isAmbiguous(t time.Time, loc *time.Location) bool {
+	prev := t.Add(-time.Hour).In(loc)
+	return prev.Year() == t.Year() && prev.Month() == t.Month() && prev.Day() == t.Day() &&
+		prev.Hour() == t.Hour() && prev.Minute() == t.Minute()
 }
