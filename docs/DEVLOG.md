@@ -12,3 +12,6 @@
 ## v0.9.0 — 2021-09-30
 - prepare annotate repeated local hours across DST fall-back folds implementation notes in DEVLOG
 
+## v0.11.0 — 2023-11-14
+- clarify guard impossible schedules and validate CLI input ranges implementation notes in DEVLOG
+
