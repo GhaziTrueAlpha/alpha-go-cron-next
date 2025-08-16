@@ -25,6 +25,10 @@ func run(args []string) int {
 		fmt.Fprintln(os.Stderr, "usage: cronpeek [flags] <cron expression>")
 		return 2
 	}
+	if *count < 1 || *count > 100 {
+		fmt.Fprintln(os.Stderr, "count must be between 1 and 100")
+		return 2
+	}
 	loc := time.Local
 	if *tz != "" {
 		l, err := time.LoadLocation(*tz)
@@ -53,6 +57,10 @@ func run(args []string) int {
 		displayLoc = time.UTC
 	}
 	runs := sched.Next(start, loc, *count)
+	if len(runs) == 0 {
+		fmt.Fprintln(os.Stderr, "no matching runs within 5 years; check day-of-month and month combinations")
+		return 1
+	}
 	fmt.Printf("%d upcoming run(s) [%s]\n", len(runs), displayLoc.String())
 	for i, r := range runs {
 		shown := r.Time.In(displayLoc)

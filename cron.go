@@ -156,7 +156,8 @@ func (s *Schedule) Matches(t time.Time) bool {
 func (s *Schedule) Next(after time.Time, loc *time.Location, count int) []Run {
 	runs := make([]Run, 0, count)
 	t := after.In(loc).Truncate(time.Minute).Add(time.Minute)
-	for len(runs) < count {
+	limit := after.AddDate(5, 0, 0)
+	for len(runs) < count && t.Before(limit) {
 		local := t.In(loc)
 		if s.Matches(local) {
 			runs = append(runs, Run{Time: local, Ambiguous: isAmbiguous(local, loc)})
