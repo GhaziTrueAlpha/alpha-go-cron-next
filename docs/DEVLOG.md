@@ -15,3 +15,6 @@
 ## v0.11.0 — 2023-11-14
 - clarify guard impossible schedules and validate CLI input ranges implementation notes in DEVLOG
 
+## v0.13.0 — 2025-08-24
+- clarify add unit tests for parsing, OR day semantics and next runs implementation notes in DEVLOG
+
