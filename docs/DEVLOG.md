@@ -18,3 +18,6 @@
 ## v0.13.0 — 2025-08-24
 - clarify add unit tests for parsing, OR day semantics and next runs implementation notes in DEVLOG
 
+## v0.15.0 — 2026-08-05
+- capture add timezone-aware tests for spring-forward gaps and fall-back folds implementation notes in DEVLOG
+
