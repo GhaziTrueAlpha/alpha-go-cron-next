@@ -70,3 +70,49 @@ func TestNextSkipsAndCount(t *testing.T) {
 		}
 	}
 }
+
+func TestSpringForwardGap(t *testing.T) {
+	loc := mustLoc(t, "America/New_York")
+	s, err := ParseSchedule("30 2 * * *")
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := time.Date(2026, 3, 7, 12, 0, 0, 0, loc)
+	runs := s.Next(base, loc, 2)
+	if len(runs) != 2 {
+		t.Fatalf("got %d runs", len(runs))
+	}
+	if got := runs[0].Time.Format("2006-01-02 15:04"); got != "2026-03-09 02:30" {
+		t.Fatalf("expected 02:30 to be skipped on Mar 8, got %s", got)
+	}
+	if got := runs[1].Time.Format("2006-01-02 15:04"); got != "2026-03-10 02:30" {
+		t.Fatalf("second run = %s", got)
+	}
+}
+
+func TestFallBackFold(t *testing.T) {
+	loc := mustLoc(t, "America/New_York")
+	s, err := ParseSchedule("30 1 * * *")
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := time.Date(2026, 10, 31, 12, 0, 0, 0, loc)
+	runs := s.Next(base, loc, 3)
+	if len(runs) != 3 {
+		t.Fatalf("got %d runs", len(runs))
+	}
+	if runs[0].Ambiguous {
+		t.Fatal("first 01:30 should not be marked ambiguous")
+	}
+	if !runs[1].Ambiguous {
+		t.Fatal("second 01:30 across fall-back should be marked ambiguous")
+	}
+	_, off0 := runs[0].Time.Zone()
+	_, off1 := runs[1].Time.Zone()
+	if off0 == off1 {
+		t.Fatalf("expected different UTC offsets, both %d", off0)
+	}
+	if got := runs[2].Time.Format("2006-01-02 15:04"); got != "2026-11-02 01:30" {
+		t.Fatalf("third run = %s", got)
+	}
+}
