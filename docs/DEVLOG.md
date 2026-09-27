@@ -21,3 +21,6 @@
 ## v0.15.0 — 2026-08-05
 - capture add timezone-aware tests for spring-forward gaps and fall-back folds implementation notes in DEVLOG
 
+## v0.17.0 — 2026-09-27
+- prepare fold Sunday seven onto zero and extend single-value step ranges implementation notes in DEVLOG
+
