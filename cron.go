@@ -43,7 +43,7 @@ func ParseSchedule(expr string) (*Schedule, error) {
 		}
 	}
 	if len(fields) != 5 {
-		return nil, fmt.Errorf("expected 5 fields, got %d", len(fields))
+		return nil, fmt.Errorf("expected 5 fields (minute hour day-of-month month day-of-week), got %d", len(fields))
 	}
 	s := &Schedule{}
 	var err error
@@ -59,8 +59,12 @@ func ParseSchedule(expr string) (*Schedule, error) {
 	if s.Month, err = parseField(fields[3], 1, 12, monthNames); err != nil {
 		return nil, fmt.Errorf("month: %w", err)
 	}
-	if s.Dow, err = parseField(fields[4], 0, 6, dowNames); err != nil {
+	if s.Dow, err = parseField(fields[4], 0, 7, dowNames); err != nil {
 		return nil, fmt.Errorf("day-of-week: %w", err)
+	}
+	if s.Dow&(uint64(1)<<7) != 0 {
+		s.Dow |= uint64(1)
+		s.Dow &^= uint64(1) << 7
 	}
 	s.DomStar = fields[2] == "*" || strings.HasPrefix(fields[2], "*/")
 	s.DowStar = fields[4] == "*" || strings.HasPrefix(fields[4], "*/")
@@ -103,6 +107,9 @@ func parseField(field string, min, max int, names map[string]int) (uint64, error
 				return 0, err
 			}
 			lo, hi = v, v
+			if step > 1 {
+				hi = max
+			}
 		}
 		if lo < min || hi > max || lo > hi {
 			return 0, fmt.Errorf("value out of range %d-%d in %q", min, max, rangePart)
