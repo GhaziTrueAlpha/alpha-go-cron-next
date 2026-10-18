@@ -24,3 +24,6 @@
 ## v0.17.0 — 2026-09-27
 - prepare fold Sunday seven onto zero and extend single-value step ranges implementation notes in DEVLOG
 
+## v0.19.0 — 2026-10-18
+- review add tests for aliases, invalid expressions and impossible dates implementation notes in DEVLOG
+
