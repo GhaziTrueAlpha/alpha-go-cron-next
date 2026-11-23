@@ -116,3 +116,65 @@ func TestFallBackFold(t *testing.T) {
 		t.Fatalf("third run = %s", got)
 	}
 }
+
+func TestAliasesAndNames(t *testing.T) {
+	daily, err := ParseSchedule("@daily")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if daily.Minute != 1 || daily.Hour != 1 {
+		t.Fatal("@daily should mean 00:00 every day")
+	}
+	weekday, err := ParseSchedule("0 9 * JAN-MAR MON-FRI")
+	if err != nil {
+		t.Fatal(err)
+	}
+	jan := time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC)
+	apr := time.Date(2026, 4, 6, 9, 0, 0, 0, time.UTC)
+	sat := time.Date(2026, 1, 10, 9, 0, 0, 0, time.UTC)
+	if !weekday.Matches(jan) || weekday.Matches(apr) || weekday.Matches(sat) {
+		t.Fatal("month or weekday name range broken")
+	}
+	for _, bad := range []string{"", "* * * *", "60 * * * *", "* 24 * * *", "* * 0 * *", "* * * 13 *", "* * * * FUN", "*/0 * * * *", "1,,2 * * * *"} {
+		if _, err := ParseSchedule(bad); err == nil {
+			t.Fatalf("expected error for %q", bad)
+		}
+	}
+}
+
+func TestSundaySevenFoldsToZero(t *testing.T) {
+	s, err := ParseSchedule("0 6 * * 7")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sunday := time.Date(2026, 5, 3, 6, 0, 0, 0, time.UTC)
+	monday := time.Date(2026, 5, 4, 6, 0, 0, 0, time.UTC)
+	if !s.Matches(sunday) || s.Matches(monday) {
+		t.Fatal("dow 7 should behave as Sunday (0)")
+	}
+	if s.Dow&(uint64(1)<<7) != 0 {
+		t.Fatal("bit 7 should be cleared after folding")
+	}
+}
+
+func TestSingleValueWithStepExtendsToMax(t *testing.T) {
+	mask, err := parseField("5/20", 0, 59, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bitSet(mask, 5) || !bitSet(mask, 25) || !bitSet(mask, 45) || bitSet(mask, 0) {
+		t.Fatal("5/20 should yield 5, 25, 45")
+	}
+}
+
+func TestImpossibleDateReturnsEmpty(t *testing.T) {
+	s, err := ParseSchedule("0 0 30 2 *")
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	runs := s.Next(start, time.UTC, 1)
+	if len(runs) != 0 {
+		t.Fatalf("expected no runs for February 30, got %v", runs)
+	}
+}
