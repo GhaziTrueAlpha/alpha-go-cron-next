@@ -27,3 +27,6 @@
 ## v0.19.0 — 2026-10-18
 - review add tests for aliases, invalid expressions and impossible dates implementation notes in DEVLOG
 
+## v0.21.0 — 2026-11-30
+- refine finalize CLI usage examples, help exit code and output alignment implementation notes in DEVLOG
+
